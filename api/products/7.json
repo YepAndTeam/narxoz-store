@@ -1,0 +1,16 @@
+{
+    "id":  7,
+    "title":  "Narxoz Crimson Crest Cap",
+    "subtitle":  "Washed cotton twill • Adjustable",
+    "price":  24,
+    "category":  "Accessories",
+    "sizes":  [
+                  "Adjustable"
+              ],
+    "description":  "Six-panel washed cotton baseball cap in signature Narxoz crimson featuring a high-density embroidered white N monogram, curved brim, and matte metal buckle strap.",
+    "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_cap.jpg",
+    "rating":  {
+                   "rate":  4.8,
+                   "count":  131
+               }
+}

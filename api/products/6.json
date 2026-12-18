@@ -1,0 +1,17 @@
+{
+    "id":  6,
+    "title":  "Narxoz Insulated Tumbler",
+    "subtitle":  "500 ml double-wall steel • 18h cold",
+    "price":  29.5,
+    "category":  "Accessories",
+    "badge":  "ESSENTIAL",
+    "sizes":  [
+                  "500 ml"
+              ],
+    "description":  "Matte obsidian vacuum-insulated stainless steel bottle with a laser-etched NARXOZ wordmark and crimson silicone grip ring. Keeps coffee piping hot for 12 hours or iced matcha cold for 18 hours.",
+    "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_tumbler.jpg",
+    "rating":  {
+                   "rate":  4.8,
+                   "count":  167
+               }
+}

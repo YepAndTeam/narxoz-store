@@ -1,0 +1,16 @@
+{
+    "id":  5,
+    "title":  "Narxoz Heavy Canvas Tote",
+    "subtitle":  "16 oz organic duck canvas • Charcoal",
+    "price":  26,
+    "category":  "Bags",
+    "sizes":  [
+                  "One Size"
+              ],
+    "description":  "Structured heavy-gauge charcoal canvas tote engineered to carry textbooks, a 15-inch laptop, and gym essentials without sagging. Finished with reinforced webbing straps and crisp NARXOZ typography.",
+    "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_tote.jpg",
+    "rating":  {
+                   "rate":  4.7,
+                   "count":  205
+               }
+}

@@ -1,0 +1,20 @@
+{
+    "id":  2,
+    "title":  "Narxoz \u002726 Varsity Bomber",
+    "subtitle":  "Wool blend \u0026 matte sleeves • Limited",
+    "price":  119.5,
+    "category":  "Apparel",
+    "badge":  "NEW DROP",
+    "sizes":  [
+                  "S",
+                  "M",
+                  "L",
+                  "XL"
+              ],
+    "description":  "Limited-edition Narxoz University varsity jacket combining a structured obsidian wool-blend body with sleek matte sleeves, crimson-striped rib knit trim, quilted satin lining, and a custom chenille N crest.",
+    "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_varsity.jpg",
+    "rating":  {
+                   "rate":  4.9,
+                   "count":  96
+               }
+}

@@ -1,0 +1,17 @@
+{
+    "id":  4,
+    "title":  "Narxoz Commuter Tech Pack",
+    "subtitle":  "Fits 16-inch laptop • Water-resistant",
+    "price":  84.9,
+    "category":  "Bags",
+    "badge":  "TOP RATED",
+    "sizes":  [
+                  "22L"
+              ],
+    "description":  "Architectural everyday campus backpack built from weather-resistant matte ballistic nylon. Includes a suspended 16-inch laptop vault, quick-access AirPods pocket, luggage pass-through, and crimson accent pull-tab.",
+    "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_backpack.jpg",
+    "rating":  {
+                   "rate":  4.9,
+                   "count":  118
+               }
+}

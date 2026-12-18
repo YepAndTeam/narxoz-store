@@ -1,0 +1,20 @@
+{
+    "id":  1,
+    "title":  "Narxoz Heavyweight Hoodie",
+    "subtitle":  "480 GSM brushed fleece • Drop \u002726",
+    "price":  68,
+    "category":  "Apparel",
+    "badge":  "BESTSELLER",
+    "sizes":  [
+                  "S",
+                  "M",
+                  "L",
+                  "XL"
+              ],
+    "description":  "Oversized 480 GSM organic cotton fleece hoodie crafted for crisp Almaty mornings. Features tonal embroidered NARXOZ lettering across the chest, double-lined hood, kangaroo pocket, and signature crimson woven cuff tag.",
+    "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_hoodie.jpg",
+    "rating":  {
+                   "rate":  4.9,
+                   "count":  184
+               }
+}

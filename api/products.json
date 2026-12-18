@@ -1,0 +1,145 @@
+[
+    {
+        "id":  1,
+        "title":  "Narxoz Heavyweight Hoodie",
+        "subtitle":  "480 GSM brushed fleece • Drop \u002726",
+        "price":  68,
+        "category":  "Apparel",
+        "badge":  "BESTSELLER",
+        "sizes":  [
+                      "S",
+                      "M",
+                      "L",
+                      "XL"
+                  ],
+        "description":  "Oversized 480 GSM organic cotton fleece hoodie crafted for crisp Almaty mornings. Features tonal embroidered NARXOZ lettering across the chest, double-lined hood, kangaroo pocket, and signature crimson woven cuff tag.",
+        "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_hoodie.jpg",
+        "rating":  {
+                       "rate":  4.9,
+                       "count":  184
+                   }
+    },
+    {
+        "id":  2,
+        "title":  "Narxoz \u002726 Varsity Bomber",
+        "subtitle":  "Wool blend \u0026 matte sleeves • Limited",
+        "price":  119.5,
+        "category":  "Apparel",
+        "badge":  "NEW DROP",
+        "sizes":  [
+                      "S",
+                      "M",
+                      "L",
+                      "XL"
+                  ],
+        "description":  "Limited-edition Narxoz University varsity jacket combining a structured obsidian wool-blend body with sleek matte sleeves, crimson-striped rib knit trim, quilted satin lining, and a custom chenille N crest.",
+        "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_varsity.jpg",
+        "rating":  {
+                       "rate":  4.9,
+                       "count":  96
+                   }
+    },
+    {
+        "id":  3,
+        "title":  "Narxoz Studio Boxy Tee",
+        "subtitle":  "260 GSM combed cotton • Bone white",
+        "price":  34,
+        "category":  "Apparel",
+        "badge":  "POPULAR",
+        "sizes":  [
+                      "XS",
+                      "S",
+                      "M",
+                      "L",
+                      "XL"
+                  ],
+        "description":  "Relaxed boxy-fit heavyweight t-shirt in warm bone white with a refined crimson NARXOZ chest mark. Pre-shrunk 100% combed cotton holds its architectural drape wash after wash.",
+        "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_tee.jpg",
+        "rating":  {
+                       "rate":  4.8,
+                       "count":  142
+                   }
+    },
+    {
+        "id":  4,
+        "title":  "Narxoz Commuter Tech Pack",
+        "subtitle":  "Fits 16-inch laptop • Water-resistant",
+        "price":  84.9,
+        "category":  "Bags",
+        "badge":  "TOP RATED",
+        "sizes":  [
+                      "22L"
+                  ],
+        "description":  "Architectural everyday campus backpack built from weather-resistant matte ballistic nylon. Includes a suspended 16-inch laptop vault, quick-access AirPods pocket, luggage pass-through, and crimson accent pull-tab.",
+        "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_backpack.jpg",
+        "rating":  {
+                       "rate":  4.9,
+                       "count":  118
+                   }
+    },
+    {
+        "id":  5,
+        "title":  "Narxoz Heavy Canvas Tote",
+        "subtitle":  "16 oz organic duck canvas • Charcoal",
+        "price":  26,
+        "category":  "Bags",
+        "sizes":  [
+                      "One Size"
+                  ],
+        "description":  "Structured heavy-gauge charcoal canvas tote engineered to carry textbooks, a 15-inch laptop, and gym essentials without sagging. Finished with reinforced webbing straps and crisp NARXOZ typography.",
+        "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_tote.jpg",
+        "rating":  {
+                       "rate":  4.7,
+                       "count":  205
+                   }
+    },
+    {
+        "id":  6,
+        "title":  "Narxoz Insulated Tumbler",
+        "subtitle":  "500 ml double-wall steel • 18h cold",
+        "price":  29.5,
+        "category":  "Accessories",
+        "badge":  "ESSENTIAL",
+        "sizes":  [
+                      "500 ml"
+                  ],
+        "description":  "Matte obsidian vacuum-insulated stainless steel bottle with a laser-etched NARXOZ wordmark and crimson silicone grip ring. Keeps coffee piping hot for 12 hours or iced matcha cold for 18 hours.",
+        "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_tumbler.jpg",
+        "rating":  {
+                       "rate":  4.8,
+                       "count":  167
+                   }
+    },
+    {
+        "id":  7,
+        "title":  "Narxoz Crimson Crest Cap",
+        "subtitle":  "Washed cotton twill • Adjustable",
+        "price":  24,
+        "category":  "Accessories",
+        "sizes":  [
+                      "Adjustable"
+                  ],
+        "description":  "Six-panel washed cotton baseball cap in signature Narxoz crimson featuring a high-density embroidered white N monogram, curved brim, and matte metal buckle strap.",
+        "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_cap.jpg",
+        "rating":  {
+                       "rate":  4.8,
+                       "count":  131
+                   }
+    },
+    {
+        "id":  8,
+        "title":  "Narxoz Executive Notebook Set",
+        "subtitle":  "Dot-grid 120 GSM + matte metal pen",
+        "price":  22,
+        "category":  "Stationery",
+        "sizes":  [
+                      "A5"
+                  ],
+        "description":  "Lay-flat matte charcoal hardcover A5 notebook with 192 bleed-resistant 120 GSM dot-grid pages, crimson elastic band, blind-embossed NARXOZ cover, and matching weighted matte-black rollerball pen.",
+        "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_notebook.jpg",
+        "rating":  {
+                       "rate":  4.9,
+                       "count":  89
+                   }
+    }
+]

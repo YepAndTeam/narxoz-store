@@ -1,0 +1,16 @@
+{
+    "id":  8,
+    "title":  "Narxoz Executive Notebook Set",
+    "subtitle":  "Dot-grid 120 GSM + matte metal pen",
+    "price":  22,
+    "category":  "Stationery",
+    "sizes":  [
+                  "A5"
+              ],
+    "description":  "Lay-flat matte charcoal hardcover A5 notebook with 192 bleed-resistant 120 GSM dot-grid pages, crimson elastic band, blind-embossed NARXOZ cover, and matching weighted matte-black rollerball pen.",
+    "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_notebook.jpg",
+    "rating":  {
+                   "rate":  4.9,
+                   "count":  89
+               }
+}

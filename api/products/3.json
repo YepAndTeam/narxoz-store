@@ -1,0 +1,21 @@
+{
+    "id":  3,
+    "title":  "Narxoz Studio Boxy Tee",
+    "subtitle":  "260 GSM combed cotton • Bone white",
+    "price":  34,
+    "category":  "Apparel",
+    "badge":  "POPULAR",
+    "sizes":  [
+                  "XS",
+                  "S",
+                  "M",
+                  "L",
+                  "XL"
+              ],
+    "description":  "Relaxed boxy-fit heavyweight t-shirt in warm bone white with a refined crimson NARXOZ chest mark. Pre-shrunk 100% combed cotton holds its architectural drape wash after wash.",
+    "image":  "https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api/images/narxoz_tee.jpg",
+    "rating":  {
+                   "rate":  4.8,
+                   "count":  142
+               }
+}

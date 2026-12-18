@@ -344,6 +344,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     BuildContext context,
     VaultProvider vault,
   ) async {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final updatedName = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -360,6 +361,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     BuildContext context,
     VaultProvider vault,
   ) async {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final newCode = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -517,8 +519,12 @@ class _CampusPassSheetState extends State<_CampusPassSheet> {
                 border: OutlineInputBorder(),
               ),
               validator: (value) {
-                if (value == null || value.trim().length < 4) {
+                final trimmed = value?.trim() ?? '';
+                if (trimmed.length < 4) {
                   return 'Pass code must be at least 4 characters';
+                }
+                if (!RegExp(r'^[A-Za-z0-9\-_]{4,32}$').hasMatch(trimmed)) {
+                  return 'Use letters, numbers, or dashes (e.g. NRX-2026-8841)';
                 }
                 return null;
               },

@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,28 +13,33 @@ import 'router/app_router.dart';
 import 'services/api_service.dart';
 import 'services/secure_vault_service.dart';
 import 'services/storage_service.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Pre-load persistent theme, cart, notes, and profile BEFORE runApp()
-  // so there is zero theme flash and instant offline state restoration.
+  // Pre-load persistent theme, cart, notes, profile, and encrypted Campus Pass
+  // BEFORE runApp() so there is zero theme flash and instant offline restoration.
   final prefs = await SharedPreferences.getInstance();
   final storage = StorageService(prefs);
+  const secureVault = SecureVaultService();
+
   final initialIsDark = storage.loadIsDarkMode();
   final initialCart = storage.loadCart();
   final initialNotes = storage.loadNotes();
   final initialUserName = storage.loadUserName();
+  final initialVipToken = await secureVault.readVipToken();
 
   runApp(
     NarxozStoreApp(
       storage: storage,
-      secureVault: const SecureVaultService(),
+      secureVault: secureVault,
       apiService: ApiService(),
       initialIsDark: initialIsDark,
       initialCart: initialCart,
       initialNotes: initialNotes,
       initialUserName: initialUserName,
+      initialVipToken: initialVipToken,
     ),
   );
 }
@@ -47,6 +52,7 @@ class NarxozStoreApp extends StatefulWidget {
   final List<CartItem> initialCart;
   final List<UserNote> initialNotes;
   final String initialUserName;
+  final String? initialVipToken;
   final String initialLocation;
 
   const NarxozStoreApp({
@@ -58,6 +64,7 @@ class NarxozStoreApp extends StatefulWidget {
     this.initialCart = const [],
     this.initialNotes = const [],
     this.initialUserName = 'Narxoz Student',
+    this.initialVipToken,
     this.initialLocation = '/',
   });
 
@@ -82,8 +89,6 @@ class _NarxozStoreAppState extends State<NarxozStoreApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seedColor = Color(0xFF02569B);
-
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
@@ -107,6 +112,7 @@ class _NarxozStoreAppState extends State<NarxozStoreApp> {
             secureVault: widget.secureVault,
             initialUserName: widget.initialUserName,
             initialNotes: widget.initialNotes,
+            initialVipToken: widget.initialVipToken,
           ),
         ),
       ],
@@ -116,28 +122,8 @@ class _NarxozStoreAppState extends State<NarxozStoreApp> {
             title: 'Narxoz Store',
             debugShowCheckedModeBanner: false,
             themeMode: themeProvider.themeMode,
-            theme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: seedColor,
-                brightness: Brightness.light,
-              ),
-              appBarTheme: const AppBarTheme(
-                centerTitle: false,
-                scrolledUnderElevation: 1,
-              ),
-            ),
-            darkTheme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: seedColor,
-                brightness: Brightness.dark,
-              ),
-              appBarTheme: const AppBarTheme(
-                centerTitle: false,
-                scrolledUnderElevation: 1,
-              ),
-            ),
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
             routerConfig: _router,
           );
         },

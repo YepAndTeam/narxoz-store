@@ -14,7 +14,8 @@ class ApiException implements Exception {
 }
 
 class ApiService {
-  static const String baseUrl = 'https://fakestoreapi.com';
+  static const String baseUrl =
+      'https://raw.githubusercontent.com/YepAndTeam/narxoz-store/main/api';
   static const Duration requestTimeout = Duration(seconds: 12);
 
   final http.Client _client;
@@ -25,7 +26,7 @@ class ApiService {
     try {
       final response = await _client
           .get(
-            Uri.parse('$baseUrl/products'),
+            Uri.parse('$baseUrl/products.json'),
             headers: const {'Accept': 'application/json'},
           )
           .timeout(requestTimeout);
@@ -52,7 +53,7 @@ class ApiService {
       rethrow;
     } catch (_) {
       throw const ApiException(
-        'Unable to reach Narxoz Store server. Check your network and tap Retry.',
+        'Unable to reach Narxoz Store server. Check your connection and tap Retry.',
       );
     }
   }
@@ -61,7 +62,7 @@ class ApiService {
     try {
       final response = await _client
           .get(
-            Uri.parse('$baseUrl/products/$id'),
+            Uri.parse('$baseUrl/products/$id.json'),
             headers: const {'Accept': 'application/json'},
           )
           .timeout(requestTimeout);

@@ -1,11 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/theme_provider.dart';
 import '../providers/vault_provider.dart';
-import '../widgets/cart_badge_button.dart';
+import '../theme/app_theme.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -15,32 +15,34 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _nameFormKey = GlobalKey<FormState>();
-  final _tokenFormKey = GlobalKey<FormState>();
-
-  late final TextEditingController _nameController;
-  final TextEditingController _tokenController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
-
-  bool _revealToken = false;
+  bool _revealPassCode = false;
 
   @override
   void initState() {
     super.initState();
-    final vault = context.read<VaultProvider>();
-    _nameController = TextEditingController(text: vault.userName);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<VaultProvider>().loadVipToken();
+      final vault = context.read<VaultProvider>();
+      if (!vault.hasCampusPass) {
+        vault.loadVipToken();
+      }
     });
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _tokenController.dispose();
     _noteController.dispose();
     super.dispose();
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'NS';
+    if (parts.length == 1) {
+      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    }
+    return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
   @override
@@ -48,302 +50,247 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final themeProvider = context.watch<ThemeProvider>();
     final vault = context.watch<VaultProvider>();
     final theme = Theme.of(context);
+    final isDark = themeProvider.isDarkMode;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile & Offline Vault'),
-        actions: const [
-          CartBadgeButton(),
-        ],
+        title: const Text(
+          'Profile',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. Persistent Dark/Light Theme
-            Card(
-              margin: EdgeInsets.zero,
-              child: SwitchListTile(
-                secondary: Icon(
-                  themeProvider.isDarkMode
-                      ? Icons.dark_mode_rounded
-                      : Icons.light_mode_rounded,
-                ),
-                title: const Text(
-                  'Dark Theme',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: const Text(
-                  'Pre-loaded from SharedPreferences before runApp()',
-                ),
-                value: themeProvider.isDarkMode,
-                onChanged: (value) {
-                  context.read<ThemeProvider>().setDarkMode(value);
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // 2. Profile Name (SharedPreferences)
+            // 1. Student Identity Header
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Form(
-                  key: _nameFormKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Student Profile',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: AppTheme.narxozCrimson,
+                      child: Text(
+                        _initials(vault.userName),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Display Name',
-                          prefixIcon: Icon(Icons.badge_outlined),
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().length < 2) {
-                            return 'Enter at least 2 characters';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton.tonalIcon(
-                          onPressed: () {
-                            if (_nameFormKey.currentState!.validate()) {
-                              context.read<VaultProvider>().updateUserName(
-                                _nameController.text,
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Profile name saved to disk'),
-                                ),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.save_outlined),
-                          label: const Text('Save Name'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // 3. Hardware-Encrypted Secure Vault (flutter_secure_storage)
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Form(
-                  key: _tokenFormKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            Icons.enhanced_encryption_rounded,
-                            color: theme.colorScheme.primary,
+                          Text(
+                            vault.userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Secure Keychain / KeyStore Vault',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                          const SizedBox(height: 2),
+                          Text(
+                            vault.hasCampusPass
+                                ? 'Narxoz Campus Pass • 15% Off Active'
+                                : 'Narxoz University Member',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: vault.hasCampusPass
+                                  ? const Color(0xFF16A34A)
+                                  : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: vault.hasCampusPass
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Stores your VIP JWT token encrypted via flutter_secure_storage.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (vault.isTokenLoading)
-                        const LinearProgressIndicator()
-                      else if (vault.vipToken != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _revealToken
-                                      ? vault.vipToken!
-                                      : '••••••••••••••••••••',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontFamily: 'monospace',
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: _revealToken ? 'Hide' : 'Reveal',
-                                onPressed: () => setState(
-                                  () => _revealToken = !_revealToken,
-                                ),
-                                icon: Icon(
-                                  _revealToken
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Delete token',
-                                onPressed: () {
-                                  context.read<VaultProvider>().deleteVipToken();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Token removed from Secure Storage',
-                                      ),
-                                    ),
-                                  );
-                                },
-                                icon: Icon(
-                                  Icons.delete_outline_rounded,
-                                  color: theme.colorScheme.error,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      TextFormField(
-                        controller: _tokenController,
-                        decoration: const InputDecoration(
-                          labelText: 'VIP Access Token / API Key',
-                          hintText: 'e.g. narxoz_jwt_2026_secure',
-                          prefixIcon: Icon(Icons.key_rounded),
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().length < 4) {
-                            return 'Token must be at least 4 characters';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          FilledButton.icon(
-                            onPressed: () async {
-                              if (_tokenFormKey.currentState!.validate()) {
-                                await context
-                                    .read<VaultProvider>()
-                                    .saveVipToken(_tokenController.text);
-                                _tokenController.clear();
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Encrypted token saved to KeyStore/Keychain',
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                            icon: const Icon(Icons.lock_outline_rounded),
-                            label: const Text('Encrypt & Save'),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              const sample = 'eyJhbGciOiJIUzI1NiJ9.narxoz_vip';
-                              await context.read<VaultProvider>().saveVipToken(
-                                sample,
-                              );
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Demo JWT saved securely'),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.auto_awesome_rounded),
-                            label: const Text('Demo JWT'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: 'Edit name',
+                      onPressed: () => _showEditNameSheet(context, vault),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                    ),
+                  ],
                 ),
               ),
             ),
             const SizedBox(height: 16),
 
-            // 4. Persistent Shopping Notes (JSON in SharedPreferences)
+            // 2. Digital Narxoz Campus Pass (encrypted via flutter_secure_storage)
+            _CampusPassCard(
+              userName: vault.userName,
+              passCode: vault.vipToken,
+              isLoading: vault.isTokenLoading,
+              revealCode: _revealPassCode,
+              onToggleReveal: () =>
+                  setState(() => _revealPassCode = !_revealPassCode),
+              onActivate: () => _showCampusPassSheet(context, vault),
+              onQuickDemoPass: () async {
+                await context.read<VaultProvider>().saveVipToken(
+                  'NRX-2026-VIP-8841',
+                );
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    content: Text('Campus Pass activated • 15% discount unlocked'),
+                  ),
+                );
+              },
+              onRemove: () async {
+                await context.read<VaultProvider>().deleteVipToken();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    content: Text('Campus Pass removed from device'),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 18),
+
+            // 3. Preferences Group
+            Text(
+              'PREFERENCES',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.9,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    secondary: Icon(
+                      isDark
+                          ? Icons.dark_mode_rounded
+                          : Icons.light_mode_rounded,
+                    ),
+                    title: const Text(
+                      'Dark Appearance',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    value: isDark,
+                    activeThumbColor: AppTheme.narxozCrimson,
+                    onChanged: (value) =>
+                        context.read<ThemeProvider>().setDarkMode(value),
+                  ),
+                  Divider(
+                    height: 1,
+                    indent: 56,
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.4,
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.share_outlined),
+                    title: const Text(
+                      'Share Featured Drop',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text('narxoz://store/product/1'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Copy link',
+                          onPressed: () {
+                            const uri = 'narxoz://store/product/1';
+                            Clipboard.setData(const ClipboardData(text: uri));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                content: Text('Copied $uri'),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                        ),
+                        IconButton(
+                          tooltip: 'Open link',
+                          onPressed: () => context.push('/store/product/1'),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            // 4. Shopping Reminders / Wishlist Notes (persisted as JSON)
+            Text(
+              'SHOPPING LIST',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.9,
+              ),
+            ),
+            const SizedBox(height: 8),
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Offline Shopping Notes',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     Row(
                       children: [
                         Expanded(
                           child: TextField(
                             controller: _noteController,
-                            decoration: const InputDecoration(
-                              hintText: 'Add a wishlist reminder...',
-                              border: OutlineInputBorder(),
+                            decoration: InputDecoration(
+                              hintText: 'Add a size or gift reminder...',
+                              filled: true,
+                              fillColor: isDark
+                                  ? AppTheme.darkSurfaceElevated
+                                  : AppTheme.lightBg,
                               isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
                             ),
                             onSubmitted: (_) => _addNote(context),
                           ),
                         ),
                         const SizedBox(width: 8),
                         IconButton.filled(
-                          tooltip: 'Add Note',
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppTheme.narxozCrimson,
+                            foregroundColor: Colors.white,
+                          ),
+                          tooltip: 'Add note',
                           onPressed: () => _addNote(context),
                           icon: const Icon(Icons.add_rounded),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     if (vault.notes.isEmpty)
-                      Text(
-                        'No notes yet. Notes are stored via jsonEncode and restored after app restart.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'Keep track of sizes or merch you want to pick up on campus.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       )
                     else
@@ -352,6 +299,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           contentPadding: EdgeInsets.zero,
                           dense: true,
                           leading: Checkbox(
+                            activeColor: AppTheme.narxozCrimson,
                             value: note.isDone,
                             onChanged: (_) =>
                                 context.read<VaultProvider>().toggleNote(
@@ -379,53 +327,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-
-            // 5. Deep Link Demo Helper
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Deep Linking Support',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Custom URI scheme configured for Android & iOS:\nnarxoz://store/product/:id',
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.tonalIcon(
-                          onPressed: () => context.push('/store/product/1'),
-                          icon: const Icon(Icons.open_in_new_rounded),
-                          label: const Text('Test /store/product/1'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            const uri = 'narxoz://store/product/1';
-                            Clipboard.setData(const ClipboardData(text: uri));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Copied $uri')),
-                            );
-                          },
-                          icon: const Icon(Icons.copy_rounded),
-                          label: const Text('Copy URI'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -437,5 +338,400 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (text.isEmpty) return;
     context.read<VaultProvider>().addNote(text);
     _noteController.clear();
+  }
+
+  Future<void> _showEditNameSheet(
+    BuildContext context,
+    VaultProvider vault,
+  ) async {
+    final formKey = GlobalKey<FormState>();
+    final controller = TextEditingController(text: vault.userName);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            4,
+            20,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Edit Display Name',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Your Name',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().length < 2) {
+                      return 'Enter at least 2 characters';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () {
+                    if (formKey.currentState!.validate()) {
+                      context.read<VaultProvider>().updateUserName(
+                        controller.text,
+                      );
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    controller.dispose();
+  }
+
+  Future<void> _showCampusPassSheet(
+    BuildContext context,
+    VaultProvider vault,
+  ) async {
+    final formKey = GlobalKey<FormState>();
+    final controller = TextEditingController(text: vault.vipToken ?? '');
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            4,
+            20,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Activate Narxoz Campus Pass',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Enter your student ID or pass code to unlock 15% off across the store. Saved securely in your device Keychain/KeyStore.',
+                  style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Student Pass Code',
+                    hintText: 'e.g. NRX-2026-8841',
+                    prefixIcon: Icon(Icons.verified_user_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().length < 4) {
+                      return 'Pass code must be at least 4 characters';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () async {
+                    if (formKey.currentState!.validate()) {
+                      await context.read<VaultProvider>().saveVipToken(
+                        controller.text,
+                      );
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            content: Text(
+                              'Campus Pass saved securely • 15% off active',
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                  label: const Text('Save Pass'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    controller.dispose();
+  }
+}
+
+class _CampusPassCard extends StatelessWidget {
+  final String userName;
+  final String? passCode;
+  final bool isLoading;
+  final bool revealCode;
+  final VoidCallback onToggleReveal;
+  final VoidCallback onActivate;
+  final VoidCallback onQuickDemoPass;
+  final VoidCallback onRemove;
+
+  const _CampusPassCard({
+    required this.userName,
+    required this.passCode,
+    required this.isLoading,
+    required this.revealCode,
+    required this.onToggleReveal,
+    required this.onActivate,
+    required this.onQuickDemoPass,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final active = passCode != null && passCode!.isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          colors: active
+              ? const [
+                  Color(0xFF14151D),
+                  Color(0xFF3E101C),
+                  Color(0xFFC41935),
+                ]
+              : const [
+                  Color(0xFF191C26),
+                  Color(0xFF262A38),
+                ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (active ? AppTheme.narxozCrimson : Colors.black).withValues(
+              alpha: 0.22,
+            ),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'N',
+                  style: TextStyle(
+                    color: AppTheme.narxozCrimson,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'NARXOZ CAMPUS PASS',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: active
+                      ? const Color(0xFF16A34A)
+                      : Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      active
+                          ? Icons.verified_user_rounded
+                          : Icons.lock_outline_rounded,
+                      color: Colors.white,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      active ? '15% OFF' : 'INACTIVE',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (isLoading)
+            const LinearProgressIndicator(color: Colors.white)
+          else if (active) ...[
+            Text(
+              'ENCRYPTED STUDENT PASS',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.65),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    revealCode ? passCode! : 'NRX •••• •••• ••••',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'monospace',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: revealCode ? 'Hide pass code' : 'Show pass code',
+                  onPressed: onToggleReveal,
+                  icon: Icon(
+                    revealCode
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: Colors.white70,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    userName.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: onActivate,
+                  child: const Text('Update'),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                  onPressed: onRemove,
+                  child: const Text('Remove'),
+                ),
+              ],
+            ),
+          ] else ...[
+            const Text(
+              'Unlock 15% Student Discount',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Link your Narxoz student pass. Stored encrypted in your phone\'s secure vault.',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.78),
+                fontSize: 12.5,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                FilledButton(
+                  onPressed: onActivate,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF14151D),
+                  ),
+                  child: const Text('Enter Pass Code'),
+                ),
+                OutlinedButton(
+                  onPressed: onQuickDemoPass,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.35),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text('Quick Activate'),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

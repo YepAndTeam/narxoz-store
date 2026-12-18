@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/product.dart';
 import '../providers/cart_provider.dart';
 import '../providers/product_provider.dart';
+import '../providers/vault_provider.dart';
+import '../theme/app_theme.dart';
 import '../widgets/cart_badge_button.dart';
 import '../widgets/state_views.dart';
 
@@ -25,6 +27,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _currentSlide = 0;
 
   Product? _product;
+  String _selectedSize = 'One Size';
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -52,6 +55,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (cached != null) {
       setState(() {
         _product = cached;
+        _selectedSize = cached.sizes.first;
         _isLoading = false;
         _errorMessage = null;
       });
@@ -68,6 +72,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (!mounted) return;
       setState(() {
         _product = fetched;
+        _selectedSize = fetched.sizes.first;
         _isLoading = false;
       });
     } catch (e) {
@@ -93,44 +98,67 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          product != null ? 'Product #${product.id}' : 'Product Details',
+          product?.category ?? 'Narxoz Merch',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        actions: const [
-          CartBadgeButton(),
+        actions: [
+          if (product != null)
+            IconButton(
+              tooltip: 'Share product link',
+              onPressed: () {
+                final uri = 'narxoz://store/product/${product.id}';
+                Clipboard.setData(ClipboardData(text: uri));
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text('Link copied: $uri'),
+                    ),
+                  );
+              },
+              icon: const Icon(Icons.ios_share_rounded, size: 20),
+            ),
+          const CartBadgeButton(),
         ],
       ),
       body: _buildBody(context, theme),
       bottomNavigationBar: product == null
           ? null
-          : _DetailBottomBar(product: product),
+          : _DetailBottomBar(
+              product: product,
+              selectedSize: _selectedSize,
+            ),
     );
   }
 
   Widget _buildBody(BuildContext context, ThemeData theme) {
     if (_isLoading) {
-      return const LoadingFeedView(message: 'Loading product details...');
+      return const LoadingFeedView(message: 'Loading item details...');
     }
 
     if (_errorMessage != null || _product == null) {
       return ErrorFeedView(
-        message: _errorMessage ?? 'Product #${widget.productId} not found.',
+        message: _errorMessage ?? 'Item #${widget.productId} not found.',
         onRetry: _loadProduct,
       );
     }
 
     final product = _product!;
-    final deepLinkUri = 'narxoz://store/product/${product.id}';
+    final hasCampusPass = context.watch<VaultProvider>().hasCampusPass;
+    final discountedPrice = product.price * 0.85;
+    final isDark = theme.brightness == Brightness.dark;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // PageView Photo Carousel with Hero animation on slide 0
+          // PageView Studio Photo Carousel with Hero animation on slide 0
           SizedBox(
-            height: 300,
+            height: 330,
             child: PageView(
               controller: _pageController,
               onPageChanged: (index) {
@@ -139,7 +167,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               children: [
                 _buildPrimaryImageSlide(product),
                 _buildZoomImageSlide(product),
-                _buildHighlightCardSlide(product, theme),
+                _buildSpecsSlide(product),
               ],
             ),
           ),
@@ -151,11 +179,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: active ? 22 : 8,
-                height: 8,
+                width: active ? 24 : 7,
+                height: 7,
                 decoration: BoxDecoration(
                   color: active
-                      ? theme.colorScheme.primary
+                      ? AppTheme.narxozCrimson
                       : theme.colorScheme.outlineVariant,
                   borderRadius: BorderRadius.circular(99),
                 ),
@@ -163,90 +191,217 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             }),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
                   children: [
-                    Chip(
-                      label: Text(product.category.toUpperCase()),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          color: Colors.amber,
-                          size: 20,
+                    if (product.badge != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${product.ratingRate.toStringAsFixed(1)} (${product.ratingCount} reviews)',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                        decoration: BoxDecoration(
+                          color: AppTheme.narxozCrimson,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          product.badge!,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.6,
                           ),
                         ),
-                      ],
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    const Icon(
+                      Icons.star_rounded,
+                      color: Color(0xFFFFC107),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        '${product.ratingRate.toStringAsFixed(1)} (${product.ratingCount} reviews)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Text(
                   product.title,
                   style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                if (product.subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    product.subtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '\$${(hasCampusPass ? discountedPrice : product.price).toStringAsFixed(2)}',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    if (hasCampusPass) ...[
+                      Text(
+                        '\$${product.price.toStringAsFixed(2)}',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          decoration: TextDecoration.lineThrough,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF16A34A).withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Campus Pass -15%',
+                          style: TextStyle(
+                            color: Color(0xFF16A34A),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Select Size',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: product.sizes.map((size) {
+                    final selected = _selectedSize == size;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(() => _selectedSize = size),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppTheme.narxozCrimson
+                              : (isDark
+                                    ? AppTheme.darkSurface
+                                    : AppTheme.lightSurface),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected
+                                ? AppTheme.narxozCrimson
+                                : theme.colorScheme.outlineVariant,
+                          ),
+                        ),
+                        child: Text(
+                          size,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: selected
+                                ? Colors.white
+                                : theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 22),
+                Text(
+                  'About this piece',
+                  style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '\$${product.price.toStringAsFixed(2)}',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Description',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
                   product.description,
-                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    height: 1.55,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Card(
                   margin: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: const Icon(Icons.link_rounded),
-                    title: const Text(
-                      'Product Deep Link',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      deepLinkUri,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Copy deep link',
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: deepLinkUri));
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(content: Text('Copied $deepLinkUri')),
-                          );
-                      },
-                      icon: const Icon(Icons.copy_rounded),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.narxozCrimson.withValues(
+                              alpha: 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.school_outlined,
+                            color: AppTheme.narxozCrimson,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Free Campus Pickup',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'Ready in 2 hours at Narxoz Main Campus, Zhandosov St 55',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -260,59 +415,49 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildPrimaryImageSlide(Product product) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AppTheme.studioBackdrop,
+        borderRadius: BorderRadius.circular(24),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Hero(
         tag: 'product-image-${product.id}',
-        child: _networkImage(product.image),
+        child: _studioImage(product.image),
       ),
     );
   }
 
   Widget _buildZoomImageSlide(Product product) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        color: AppTheme.studioBackdrop,
+        borderRadius: BorderRadius.circular(24),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Transform.scale(
-              scale: 1.35,
-              child: _networkImage(product.image),
-            ),
+          Transform.scale(
+            scale: 1.42,
+            child: _studioImage(product.image),
           ),
           Positioned(
-            left: 12,
-            bottom: 12,
+            left: 14,
+            bottom: 14,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(99),
+                color: Colors.black.withValues(alpha: 0.68),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: const Text(
-                'Close-up View',
+                'Material & Craft Detail',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -322,65 +467,65 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildHighlightCardSlide(Product product, ThemeData theme) {
+  Widget _buildSpecsSlide(Product product) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primaryContainer,
-            theme.colorScheme.secondaryContainer,
-          ],
+        gradient: const LinearGradient(
+          colors: [Color(0xFF171923), Color(0xFF3A121D), Color(0xFF8C1429)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircleAvatar(
-            radius: 42,
-            backgroundColor: Colors.white,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: _networkImage(product.image),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              width: 108,
+              height: 108,
+              child: _studioImage(product.image),
             ),
           ),
-          const SizedBox(height: 14),
-          Text(
-            'Narxoz Verified Item',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
+          const SizedBox(height: 16),
+          const Text(
+            'OFFICIAL NARXOZ MERCH',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.2,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            'Category: ${product.category}\nRating: ${product.ratingRate.toStringAsFixed(1)} / 5.0 from ${product.ratingCount} students',
+            '${product.category} • Rated ${product.ratingRate.toStringAsFixed(1)}/5\nAlmaty Campus Collection 2026',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.82),
+              fontSize: 13,
+              height: 1.4,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _networkImage(String url) {
+  Widget _studioImage(String url) {
     if (url.isEmpty) {
       return const Center(
-        child: Icon(Icons.shopping_bag_outlined, size: 64, color: Colors.grey),
+        child: Icon(Icons.checkroom_rounded, size: 64, color: Colors.white38),
       );
     }
     return Image.network(
       url,
-      fit: BoxFit.contain,
+      fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) => const Center(
-        child: Icon(
-          Icons.image_not_supported_outlined,
-          size: 56,
-          color: Colors.grey,
-        ),
+        child: Icon(Icons.checkroom_rounded, size: 56, color: Colors.white38),
       ),
     );
   }
@@ -388,41 +533,57 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
 class _DetailBottomBar extends StatelessWidget {
   final Product product;
+  final String selectedSize;
 
-  const _DetailBottomBar({required this.product});
+  const _DetailBottomBar({
+    required this.product,
+    required this.selectedSize,
+  });
 
   @override
   Widget build(BuildContext context) {
     final quantity = context.select<CartProvider, int>(
-      (cart) => cart.quantityFor(product.id),
+      (cart) => cart.quantityForSize(product.id, selectedSize),
     );
+    final hasCampusPass = context.watch<VaultProvider>().hasCampusPass;
+    final unitPrice = hasCampusPass ? product.price * 0.85 : product.price;
     final theme = Theme.of(context);
 
     return SafeArea(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           border: Border(
-            top: BorderSide(color: theme.colorScheme.outlineVariant),
+            top: BorderSide(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+            ),
           ),
         ),
         child: quantity == 0
             ? FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+                  minimumSize: const Size.fromHeight(52),
                 ),
                 onPressed: () {
-                  context.read<CartProvider>().addProduct(product);
+                  context.read<CartProvider>().addProduct(
+                    product,
+                    size: selectedSize,
+                  );
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(
-                      const SnackBar(content: Text('Added to shopping cart')),
+                      SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        content: Text(
+                          'Added ${product.title} ($selectedSize) to bag',
+                        ),
+                      ),
                     );
                 },
-                icon: const Icon(Icons.add_shopping_cart_rounded),
+                icon: const Icon(Icons.shopping_bag_outlined, size: 20),
                 label: Text(
-                  'Add to Cart  •  \$${product.price.toStringAsFixed(2)}',
+                  'Add to Bag  •  \$${unitPrice.toStringAsFixed(2)}',
                 ),
               )
             : Row(
@@ -433,15 +594,17 @@ class _DetailBottomBar extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'In Cart',
+                          'In Bag • Size $selectedSize',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
                         Text(
-                          '\$${(product.price * quantity).toStringAsFixed(2)}',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                          '\$${(unitPrice * quantity).toStringAsFixed(2)}',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ],
@@ -451,6 +614,7 @@ class _DetailBottomBar extends StatelessWidget {
                     onPressed: () =>
                         context.read<CartProvider>().decrementProduct(
                           product.id,
+                          size: selectedSize,
                         ),
                     icon: const Icon(Icons.remove_rounded),
                   ),
@@ -464,8 +628,14 @@ class _DetailBottomBar extends StatelessWidget {
                     ),
                   ),
                   IconButton.filled(
-                    onPressed: () =>
-                        context.read<CartProvider>().addProduct(product),
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppTheme.narxozCrimson,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => context.read<CartProvider>().addProduct(
+                      product,
+                      size: selectedSize,
+                    ),
                     icon: const Icon(Icons.add_rounded),
                   ),
                 ],

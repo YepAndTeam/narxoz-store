@@ -18,12 +18,16 @@ class VaultProvider extends ChangeNotifier {
     required this._secureVault,
     required String initialUserName,
     List<UserNote> initialNotes = const [],
+    String? initialVipToken,
   }) : _userName = initialUserName,
-       _notes = List<UserNote>.from(initialNotes);
+       _notes = List<UserNote>.from(initialNotes),
+       _vipToken = initialVipToken;
 
   String get userName => _userName;
   List<UserNote> get notes => List.unmodifiable(_notes);
   String? get vipToken => _vipToken;
+  bool get hasCampusPass => _vipToken != null && _vipToken!.isNotEmpty;
+  double get studentDiscountRate => hasCampusPass ? 0.15 : 0.0;
   bool get isTokenLoading => _isTokenLoading;
 
   Future<void> loadVipToken() async {

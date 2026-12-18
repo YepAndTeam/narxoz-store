@@ -7,13 +7,12 @@ import '../screens/product_detail_screen.dart';
 import '../screens/profile_screen.dart';
 import '../widgets/main_shell.dart';
 
-final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
-final GlobalKey<NavigatorState> _shellNavigatorKey =
-    GlobalKey<NavigatorState>();
-
 GoRouter createAppRouter({String initialLocation = '/'}) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
+  final shellNavigatorKey = GlobalKey<NavigatorState>();
+
   return GoRouter(
-    navigatorKey: _rootNavigatorKey,
+    navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation,
     redirect: (context, state) {
       final uri = state.uri;
@@ -40,7 +39,7 @@ GoRouter createAppRouter({String initialLocation = '/'}) {
     },
     routes: [
       ShellRoute(
-        navigatorKey: _shellNavigatorKey,
+        navigatorKey: shellNavigatorKey,
         builder: (context, state, child) {
           return MainShell(
             location: state.uri.path,
@@ -69,7 +68,7 @@ GoRouter createAppRouter({String initialLocation = '/'}) {
         ],
       ),
       GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         path: '/product/:id',
         name: 'product-detail',
         builder: (context, state) {
@@ -79,7 +78,7 @@ GoRouter createAppRouter({String initialLocation = '/'}) {
         },
       ),
       GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         path: '/store/product/:id',
         name: 'store-product-deep-link',
         builder: (context, state) {

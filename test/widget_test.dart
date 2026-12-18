@@ -212,4 +212,48 @@ void main() {
 
     expect(find.text('Narxoz Heavyweight Hoodie'), findsOneWidget);
   });
+
+  testWidgets('Profile Campus Pass and Edit Name modal sheets work without lifecycle crashes', (
+    tester,
+  ) async {
+    final mockClient = MockClient(
+      (_) async => http.Response(jsonEncode(_sampleProductsJson), 200),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    final storage = StorageService(prefs);
+
+    await tester.pumpWidget(
+      NarxozStoreApp(
+        storage: storage,
+        secureVault: _InMemorySecureVault(),
+        apiService: ApiService(client: mockClient),
+        initialIsDark: true,
+        initialLocation: '/profile',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Activate Campus Pass via modal sheet
+    await tester.tap(find.text('Enter Pass Code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'NRX-2026-9901');
+    await tester.tap(find.text('Save Pass'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('15% OFF'), findsOneWidget);
+    expect(find.text('Update'), findsOneWidget);
+
+    // Reveal code & re-open Update modal
+    await tester.tap(find.byTooltip('Show pass code'));
+    await tester.pumpAndSettle();
+    expect(find.text('NRX-2026-9901'), findsOneWidget);
+
+    // Edit display name via modal sheet
+    await tester.tap(find.byTooltip('Edit name'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Bekassyl');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bekassyl'), findsOneWidget);
+  });
 }

@@ -344,150 +344,199 @@ class _ProfileScreenState extends State<ProfileScreen> {
     BuildContext context,
     VaultProvider vault,
   ) async {
-    final formKey = GlobalKey<FormState>();
-    final controller = TextEditingController(text: vault.userName);
-
-    await showModalBottomSheet<void>(
+    final updatedName = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            4,
-            20,
-            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-          ),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Edit Display Name',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: controller,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Your Name',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().length < 2) {
-                      return 'Enter at least 2 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () {
-                    if (formKey.currentState!.validate()) {
-                      context.read<VaultProvider>().updateUserName(
-                        controller.text,
-                      );
-                      Navigator.of(sheetContext).pop();
-                    }
-                  },
-                  child: const Text('Save'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+      builder: (_) => _EditNameSheet(initialName: vault.userName),
     );
-    controller.dispose();
+    if (updatedName != null && context.mounted) {
+      await context.read<VaultProvider>().updateUserName(updatedName);
+    }
   }
 
   Future<void> _showCampusPassSheet(
     BuildContext context,
     VaultProvider vault,
   ) async {
-    final formKey = GlobalKey<FormState>();
-    final controller = TextEditingController(text: vault.vipToken ?? '');
-
-    await showModalBottomSheet<void>(
+    final newCode = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            4,
-            20,
-            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-          ),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Activate Narxoz Campus Pass',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Enter your student ID or pass code to unlock 15% off across the store. Saved securely in your device Keychain/KeyStore.',
-                  style: Theme.of(sheetContext).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: controller,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Student Pass Code',
-                    hintText: 'e.g. NRX-2026-8841',
-                    prefixIcon: Icon(Icons.verified_user_outlined),
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().length < 4) {
-                      return 'Pass code must be at least 4 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () async {
-                    if (formKey.currentState!.validate()) {
-                      await context.read<VaultProvider>().saveVipToken(
-                        controller.text,
-                      );
-                      if (sheetContext.mounted) {
-                        Navigator.of(sheetContext).pop();
-                      }
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            content: Text(
-                              'Campus Pass saved securely • 15% off active',
-                            ),
-                          ),
-                        );
-                      }
-                    }
-                  },
-                  icon: const Icon(Icons.lock_outline_rounded, size: 18),
-                  label: const Text('Save Pass'),
-                ),
-              ],
-            ),
+      builder: (_) => _CampusPassSheet(initialCode: vault.vipToken ?? ''),
+    );
+    if (newCode != null && context.mounted) {
+      await context.read<VaultProvider>().saveVipToken(newCode);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('Campus Pass saved securely • 15% off active'),
           ),
         );
-      },
+    }
+  }
+}
+
+class _EditNameSheet extends StatefulWidget {
+  final String initialName;
+
+  const _EditNameSheet({required this.initialName});
+
+  @override
+  State<_EditNameSheet> createState() => _EditNameSheetState();
+}
+
+class _EditNameSheetState extends State<_EditNameSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Edit Display Name',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Your Name',
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().length < 2) {
+                  return 'Enter at least 2 characters';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () {
+                if (_formKey.currentState!.validate()) {
+                  Navigator.of(context).pop(_controller.text.trim());
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
     );
-    controller.dispose();
+  }
+}
+
+class _CampusPassSheet extends StatefulWidget {
+  final String initialCode;
+
+  const _CampusPassSheet({required this.initialCode});
+
+  @override
+  State<_CampusPassSheet> createState() => _CampusPassSheetState();
+}
+
+class _CampusPassSheetState extends State<_CampusPassSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialCode);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Activate Narxoz Campus Pass',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Enter your student ID or pass code to unlock 15% off across the store. Saved securely in your device Keychain/KeyStore.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Student Pass Code',
+                hintText: 'e.g. NRX-2026-8841',
+                prefixIcon: Icon(Icons.verified_user_outlined),
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().length < 4) {
+                  return 'Pass code must be at least 4 characters';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () {
+                if (_formKey.currentState!.validate()) {
+                  Navigator.of(context).pop(_controller.text.trim());
+                }
+              },
+              icon: const Icon(Icons.lock_outline_rounded, size: 18),
+              label: const Text('Save Pass'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

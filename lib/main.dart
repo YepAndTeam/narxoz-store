@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -121,6 +123,7 @@ class _NarxozStoreAppState extends State<NarxozStoreApp> {
           return MaterialApp.router(
             title: 'Narxoz Store',
             debugShowCheckedModeBanner: false,
+            scrollBehavior: const _AppScrollBehavior(),
             themeMode: themeProvider.themeMode,
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
@@ -130,4 +133,16 @@ class _NarxozStoreAppState extends State<NarxozStoreApp> {
       ),
     );
   }
+}
+
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }

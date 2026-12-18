@@ -156,18 +156,90 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // PageView Studio Photo Carousel with Hero animation on slide 0
+          // PageView Studio Photo Carousel with Hero animation, arrows & clickable dots
           SizedBox(
-            height: 330,
-            child: PageView(
-              controller: _pageController,
-              onPageChanged: (index) {
-                setState(() => _currentSlide = index);
-              },
+            height: 340,
+            child: Stack(
               children: [
-                _buildPrimaryImageSlide(product),
-                _buildZoomImageSlide(product),
-                _buildSpecsSlide(product),
+                PageView(
+                  controller: _pageController,
+                  onPageChanged: (index) {
+                    setState(() => _currentSlide = index);
+                  },
+                  children: [
+                    _buildPrimaryImageSlide(product),
+                    _buildZoomImageSlide(product),
+                    _buildSpecsSlide(product),
+                  ],
+                ),
+                Positioned(
+                  top: 18,
+                  right: 28,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.62),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${_currentSlide + 1} / 3',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                if (_currentSlide > 0)
+                  Positioned(
+                    left: 24,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: Material(
+                        color: Colors.black.withValues(alpha: 0.5),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'Previous photo',
+                          onPressed: () => _pageController.previousPage(
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
+                          ),
+                          icon: const Icon(
+                            Icons.chevron_left_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (_currentSlide < 2)
+                  Positioned(
+                    right: 24,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: Material(
+                        color: Colors.black.withValues(alpha: 0.5),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'Next photo',
+                          onPressed: () => _pageController.nextPage(
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
+                          ),
+                          icon: const Icon(
+                            Icons.chevron_right_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -176,16 +248,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(3, (index) {
               final active = _currentSlide == index;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: active ? 24 : 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: active
-                      ? AppTheme.narxozCrimson
-                      : theme.colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(99),
+              return GestureDetector(
+                onTap: () => _pageController.animateToPage(
+                  index,
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                ),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: active ? 24 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? AppTheme.narxozCrimson
+                          : theme.colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
                 ),
               );
             }),
@@ -515,7 +600,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _studioImage(String url) {
+  Widget _studioImage(String url, {BoxFit fit = BoxFit.contain}) {
     if (url.isEmpty) {
       return const Center(
         child: Icon(Icons.checkroom_rounded, size: 64, color: Colors.white38),
@@ -523,7 +608,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
     return Image.network(
       url,
-      fit: BoxFit.cover,
+      fit: fit,
       errorBuilder: (context, error, stackTrace) => const Center(
         child: Icon(Icons.checkroom_rounded, size: 56, color: Colors.white38),
       ),

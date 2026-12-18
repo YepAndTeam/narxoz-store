@@ -309,9 +309,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
                         sliver: SliverToBoxAdapter(
-                          child: _DropHeroBanner(
+                          child: _DropHeroCarousel(
+                            products: provider.allProducts,
                             hasCampusPass: hasCampusPass,
-                            onExplore: () => context.push('/product/2'),
+                            onOpenProduct: (id) => context.push('/product/$id'),
                             onCampusPass: () => context.go('/profile'),
                           ),
                         ),
@@ -340,144 +341,370 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 }
 
-class _DropHeroBanner extends StatelessWidget {
+class _DropHeroCarousel extends StatefulWidget {
+  final List<Product> products;
   final bool hasCampusPass;
-  final VoidCallback onExplore;
+  final ValueChanged<int> onOpenProduct;
   final VoidCallback onCampusPass;
 
-  const _DropHeroBanner({
+  const _DropHeroCarousel({
+    required this.products,
     required this.hasCampusPass,
-    required this.onExplore,
+    required this.onOpenProduct,
     required this.onCampusPass,
   });
 
   @override
+  State<_DropHeroCarousel> createState() => _DropHeroCarouselState();
+}
+
+class _DropHeroCarouselState extends State<_DropHeroCarousel> {
+  final PageController _controller = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int index) {
+    if (!_controller.hasClients) return;
+    _controller.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Product? _findProduct(int id) {
+    for (final p in widget.products) {
+      if (p.id == id) return p;
+    }
+    return widget.products.isNotEmpty ? widget.products.first : null;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF171923),
-            Color(0xFF2B121B),
-            Color(0xFF8B1328),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.narxozCrimson.withValues(alpha: 0.18),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
+    final varsity = _findProduct(2);
+    final hoodie = _findProduct(1);
+
+    final slides = [
+      _HeroSlideData(
+        eyebrow: 'ALMATY CAPSULE • 2026',
+        title: 'Narxoz Campus Essentials',
+        subtitle:
+            'Heavyweight hoodies, varsity jackets & studio gear built for campus life.',
+        ctaLabel: 'Shop Varsity Drop',
+        badgeText: widget.hasCampusPass ? '-15% PASS ACTIVE' : 'NEW DROP',
+        badgeColor: widget.hasCampusPass
+            ? const Color(0xFF16A34A)
+            : AppTheme.narxozCrimson,
+        imageUrl: varsity?.image,
+        gradient: const [
+          Color(0xFF171923),
+          Color(0xFF2B121B),
+          Color(0xFF8B1328),
         ],
+        onTap: () => widget.onOpenProduct(varsity?.id ?? 2),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  'ALMATY CAPSULE • 2026',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (hasCampusPass)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF16A34A),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: const Text(
-                    '-15% PASS ACTIVE',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Narxoz Campus Essentials',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.4,
-              height: 1.15,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Heavyweight hoodies, varsity jackets & studio gear built for everyday campus life.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.80),
-              fontSize: 13,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              FilledButton(
-                onPressed: onExplore,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF111218),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                ),
-                child: const Text('Shop Drop \'26'),
-              ),
-              if (!hasCampusPass)
-                OutlinedButton(
-                  onPressed: onCampusPass,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.35),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                  ),
-                  child: const Text('Get 15% Student Pass'),
-                ),
-            ],
-          ),
+      _HeroSlideData(
+        eyebrow: 'MOST LOVED • 480 GSM',
+        title: 'Heavyweight Studio Hoodie',
+        subtitle:
+            'Oversized organic fleece with embroidered NARXOZ crest and woven cuff tag.',
+        ctaLabel: 'View Hoodie',
+        badgeText: 'BESTSELLER',
+        badgeColor: AppTheme.narxozCrimson,
+        imageUrl: hoodie?.image,
+        gradient: const [
+          Color(0xFF11131B),
+          Color(0xFF1E2230),
+          Color(0xFF391521),
         ],
+        onTap: () => widget.onOpenProduct(hoodie?.id ?? 1),
+      ),
+      _HeroSlideData(
+        eyebrow: 'STUDENT PERKS',
+        title: widget.hasCampusPass
+            ? 'Campus Pass Active'
+            : 'Unlock 15% Student Pass',
+        subtitle: widget.hasCampusPass
+            ? 'Your 15% Narxoz discount is automatically applied across the store & checkout.'
+            : 'Activate your encrypted Narxoz Campus Pass to save 15% on every merch order.',
+        ctaLabel: widget.hasCampusPass ? 'View My Pass' : 'Activate Pass',
+        badgeText: '15% OFF',
+        badgeColor: const Color(0xFF16A34A),
+        imageUrl: null,
+        gradient: const [
+          Color(0xFF18121B),
+          Color(0xFF471222),
+          Color(0xFFC41935),
+        ],
+        onTap: widget.onCampusPass,
+      ),
+    ];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 212,
+          child: Stack(
+            children: [
+              PageView.builder(
+                controller: _controller,
+                itemCount: slides.length,
+                onPageChanged: (index) => setState(() => _page = index),
+                itemBuilder: (context, index) =>
+                    _HeroSlideCard(data: slides[index]),
+              ),
+              if (_page > 0)
+                Positioned(
+                  left: 8,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _CarouselArrowButton(
+                      icon: Icons.chevron_left_rounded,
+                      onPressed: () => _goTo(_page - 1),
+                    ),
+                  ),
+                ),
+              if (_page < slides.length - 1)
+                Positioned(
+                  right: 8,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _CarouselArrowButton(
+                      icon: Icons.chevron_right_rounded,
+                      onPressed: () => _goTo(_page + 1),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(slides.length, (index) {
+            final active = _page == index;
+            return GestureDetector(
+              onTap: () => _goTo(index),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: active ? 22 : 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? AppTheme.narxozCrimson
+                        : Theme.of(context).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroSlideData {
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  final String ctaLabel;
+  final String badgeText;
+  final Color badgeColor;
+  final String? imageUrl;
+  final List<Color> gradient;
+  final VoidCallback onTap;
+
+  const _HeroSlideData({
+    required this.eyebrow,
+    required this.title,
+    required this.subtitle,
+    required this.ctaLabel,
+    required this.badgeText,
+    required this.badgeColor,
+    required this.imageUrl,
+    required this.gradient,
+    required this.onTap,
+  });
+}
+
+class _HeroSlideCard extends StatelessWidget {
+  final _HeroSlideData data;
+
+  const _HeroSlideCard({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showThumb =
+            constraints.maxWidth >= 340 &&
+            data.imageUrl != null &&
+            data.imageUrl!.isNotEmpty;
+
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              colors: data.gradient,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            data.eyebrow,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.7,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: data.badgeColor,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            data.badgeText,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      data.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      data.subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.80),
+                        fontSize: 12,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton(
+                      onPressed: data.onTap,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF111218),
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                      ),
+                      child: Text(data.ctaLabel),
+                    ),
+                  ],
+                ),
+              ),
+              if (showThumb) ...[
+                const SizedBox(width: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    width: 112,
+                    height: 112,
+                    color: AppTheme.studioBackdrop,
+                    child: Image.network(
+                      data.imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.checkroom_rounded,
+                        color: Colors.white38,
+                        size: 36,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CarouselArrowButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  const _CarouselArrowButton({
+    required this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.45),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(icon, color: Colors.white, size: 20),
+        ),
       ),
     );
   }

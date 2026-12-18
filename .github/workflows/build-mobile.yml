@@ -5,10 +5,14 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+concurrency:
+  group: build-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-ios-ipa:
     name: Build iOS IPA (Apple Silicon macOS)
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

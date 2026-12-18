@@ -9,10 +9,9 @@ class CartProvider extends ChangeNotifier {
   final List<CartItem> _items;
 
   CartProvider({
-    required StorageService storage,
+    required this._storage,
     List<CartItem> initialItems = const [],
-  }) : _storage = storage,
-       _items = List<CartItem>.from(initialItems);
+  }) : _items = List<CartItem>.from(initialItems);
 
   List<CartItem> get items => List.unmodifiable(_items);
 

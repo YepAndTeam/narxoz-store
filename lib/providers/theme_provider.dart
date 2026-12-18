@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/storage_service.dart';
 
@@ -7,10 +7,9 @@ class ThemeProvider extends ChangeNotifier {
   bool _isDarkMode;
 
   ThemeProvider({
-    required StorageService storage,
+    required this._storage,
     required bool initialIsDark,
-  }) : _storage = storage,
-       _isDarkMode = initialIsDark;
+  }) : _isDarkMode = initialIsDark;
 
   bool get isDarkMode => _isDarkMode;
 

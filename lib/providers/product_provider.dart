@@ -12,7 +12,7 @@ class ProductProvider extends ChangeNotifier {
   String _selectedCategory = 'All';
   String _searchQuery = '';
 
-  ProductProvider({required ApiService apiService}) : _apiService = apiService;
+  ProductProvider({required this._apiService});
 
   List<Product> get allProducts => List.unmodifiable(_products);
   bool get isLoading => _isLoading;

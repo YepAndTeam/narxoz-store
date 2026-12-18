@@ -14,13 +14,11 @@ class VaultProvider extends ChangeNotifier {
   bool _isTokenLoading = false;
 
   VaultProvider({
-    required StorageService storage,
-    required SecureVaultService secureVault,
+    required this._storage,
+    required this._secureVault,
     required String initialUserName,
     List<UserNote> initialNotes = const [],
-  }) : _storage = storage,
-       _secureVault = secureVault,
-       _userName = initialUserName,
+  }) : _userName = initialUserName,
        _notes = List<UserNote>.from(initialNotes);
 
   String get userName => _userName;

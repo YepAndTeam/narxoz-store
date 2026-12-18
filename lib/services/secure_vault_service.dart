@@ -6,8 +6,8 @@ class SecureVaultService {
   final FlutterSecureStorage _storage;
 
   const SecureVaultService({
-    FlutterSecureStorage storage = const FlutterSecureStorage(),
-  }) : _storage = storage;
+    this._storage = const FlutterSecureStorage(),
+  });
 
   Future<String?> readVipToken() async {
     try {

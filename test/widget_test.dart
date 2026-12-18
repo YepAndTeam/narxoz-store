@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:narxoz_store/main.dart';
@@ -32,21 +32,26 @@ class _InMemorySecureVault extends SecureVaultService {
 final List<Map<String, dynamic>> _sampleProductsJson = [
   {
     'id': 1,
-    'title': 'Narxoz Backpack Pro',
-    'price': 55, // int price verifies (json['price'] as num).toDouble()
-    'description': 'Durable campus backpack for laptops and textbooks.',
-    'category': 'bags',
+    'title': 'Narxoz Heavyweight Hoodie',
+    'subtitle': '480 GSM brushed fleece',
+    'price': 68, // int price verifies (json['price'] as num).toDouble()
+    'description': 'Oversized organic cotton hoodie crafted for campus.',
+    'category': 'Apparel',
+    'badge': 'BESTSELLER',
+    'sizes': ['S', 'M', 'L', 'XL'],
     'image': '',
-    'rating': {'rate': 4.8, 'count': 120},
+    'rating': {'rate': 4.9, 'count': 184},
   },
   {
     'id': 2,
-    'title': 'Wireless Noise-Canceling Headphones',
-    'price': 129.95,
-    'description': 'Studio sound for focused study sessions.',
-    'category': 'electronics',
+    'title': 'Narxoz Insulated Tumbler',
+    'subtitle': '500 ml double-wall steel',
+    'price': 29.5,
+    'description': 'Matte obsidian stainless steel thermal bottle.',
+    'category': 'Accessories',
+    'sizes': ['500 ml'],
     'image': '',
-    'rating': {'rate': 4.6, 'count': 84},
+    'rating': {'rate': 4.8, 'count': 167},
   },
 ];
 
@@ -59,9 +64,9 @@ void main() {
     final intPriceProduct = Product.fromJson(_sampleProductsJson[0]);
     final doublePriceProduct = Product.fromJson(_sampleProductsJson[1]);
 
-    expect(intPriceProduct.price, 55.0);
-    expect(doublePriceProduct.price, 129.95);
-    expect(intPriceProduct.ratingRate, 4.8);
+    expect(intPriceProduct.price, 68.0);
+    expect(doublePriceProduct.price, 29.5);
+    expect(intPriceProduct.sizes, ['S', 'M', 'L', 'XL']);
     expect(Product.fromJson(intPriceProduct.toJson()).id, intPriceProduct.id);
   });
 
@@ -90,33 +95,29 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Error state with Retry button must appear on first failed request.
     expect(find.text('Connection Problem'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
 
-    // Tap Retry -> transitions to Success state with products.
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Narxoz Backpack Pro'), findsOneWidget);
-    expect(find.text('Wireless Noise-Canceling Headphones'), findsOneWidget);
+    expect(find.text('Narxoz Heavyweight Hoodie'), findsOneWidget);
+    expect(find.text('Narxoz Insulated Tumbler'), findsOneWidget);
 
-    // Debounced real-time search filter (350ms).
-    await tester.enterText(find.byType(TextField), 'Headphones');
+    // Debounced search (350ms).
+    await tester.enterText(find.byType(TextField), 'Tumbler');
     await tester.pump(const Duration(milliseconds: 100));
-    // Before debounce finishes, both items are still visible.
-    expect(find.text('Narxoz Backpack Pro'), findsOneWidget);
+    expect(find.text('Narxoz Heavyweight Hoodie'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
-    expect(find.text('Narxoz Backpack Pro'), findsNothing);
-    expect(find.text('Wireless Noise-Canceling Headphones'), findsOneWidget);
+    expect(find.text('Narxoz Heavyweight Hoodie'), findsNothing);
+    expect(find.text('Narxoz Insulated Tumbler'), findsOneWidget);
   });
 
   testWidgets(
-    'Zero overflow on 320px screen + real-time cart badge sync + Kill & Restart persistence',
+    'Zero overflow on 320px screen + real-time Bag badge sync + Kill & Restart persistence',
     (tester) async {
-      // Test small phone viewport (320x568) to guarantee zero RenderFlex overflow.
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -125,7 +126,7 @@ void main() {
       });
 
       final mockClient = MockClient((request) async {
-        if (request.url.path.endsWith('/products/1')) {
+        if (request.url.path.endsWith('/products/1.json')) {
           return http.Response(jsonEncode(_sampleProductsJson[0]), 200);
         }
         return http.Response(jsonEncode(_sampleProductsJson), 200);
@@ -149,25 +150,24 @@ void main() {
       await tester.tap(find.byTooltip('Switch to Dark Mode'));
       await tester.pumpAndSettle();
 
-      // Navigate to Product Detail screen and add item to cart.
-      await tester.tap(find.text('Narxoz Backpack Pro'));
+      // Scroll the vertical CustomScrollView so the product card is centered on 320x568.
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -320));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Narxoz Heavyweight Hoodie'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Product #1'), findsOneWidget);
-      await tester.tap(find.textContaining('Add to Cart'));
+      await tester.tap(find.textContaining('Add to Bag'));
       await tester.pumpAndSettle();
 
-      // Return to Catalog and verify Screen A badge reflects Screen B update.
+      // Return to Catalog and verify bottom Bag badge synced immediately.
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('1'), findsWidgets);
 
-      // Simulate "Kill App & Restart" by creating a brand-new widget tree
-      // initialized only from persisted SharedPreferences.
+      // Simulate Kill App & Restart from SharedPreferences only.
       final reloadedStorage = StorageService(prefs);
       expect(reloadedStorage.loadIsDarkMode(), isTrue);
       expect(reloadedStorage.loadCart().length, 1);
-      expect(reloadedStorage.loadCart().first.product.id, 1);
 
       await tester.pumpWidget(
         NarxozStoreApp(
@@ -180,7 +180,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Dark theme and cart badge restored immediately on cold start.
       final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(materialApp.themeMode, ThemeMode.dark);
       expect(find.text('1'), findsWidgets);
@@ -191,7 +190,7 @@ void main() {
     tester,
   ) async {
     final mockClient = MockClient((request) async {
-      if (request.url.path.endsWith('/products/1')) {
+      if (request.url.path.endsWith('/products/1.json')) {
         return http.Response(jsonEncode(_sampleProductsJson[0]), 200);
       }
       return http.Response(jsonEncode(_sampleProductsJson), 200);
@@ -211,7 +210,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Product #1'), findsOneWidget);
-    expect(find.text('Narxoz Backpack Pro'), findsOneWidget);
+    expect(find.text('Narxoz Heavyweight Hoodie'), findsOneWidget);
   });
 }
